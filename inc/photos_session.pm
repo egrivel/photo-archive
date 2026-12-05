@@ -31,6 +31,16 @@ sub pses_drop_tables {
     psql_drop_table("session");
 }
 
+sub pses_table_to_1_6 {
+  # Increase the session identifier to 64 characters, allowing for a 32-byte
+  # (256 bit) random value.
+  my $query = "ALTER TABLE session "
+    . "MODIFY COLUMN sessionid CHAR(64) ";
+  print "$query\n";
+  psql_command($query);
+  print "done\n";
+}
+
 sub pses_new {
   my $now = time();
   %session_data = ();

@@ -716,4 +716,11 @@ sub ppers_sync_del_person {
   return "OK";
 }
 
+sub ppers_person_count {
+  my $query = "SELECT COUNT(personId) FROM person";
+  psql_command($query) || return 0;
+  my $record = psql_next_record(psql_iterator());
+  return psql_get_field(0, "COUNT(personId)", $record);
+}
+
 return 1;

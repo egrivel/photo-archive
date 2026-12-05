@@ -19,15 +19,17 @@ $PCOM_QUAL_GOOD = 4;
 $PCOM_QUAL_GREAT = 5;
 
 # Photo types
-$PCOM_REGULAR = "r";
-$PCOM_PRIVATE = "p";
-$PCOM_EXPERIMENTAL = "e";
-$PCOM_NICOLINE = "n";
-$PCOM_KIDS = "k";
-$PCOM_THEO = "t";
 $PCOM_PARENTS = "d";
+$PCOM_EXPERIMENTAL = "e";
+$PCOM_KIDS = "k";
+$PCOM_NICOLINE = "n";
 $PCOM_OTHERS = "o";
+$PCOM_PRIVATE = "p";
+$PCOM_REGULAR = "r";
+$PCOM_THEO = "t";
 $PCOM_NEW = "w";
+$PCOM_POTD = "z";     # used for check if user can edit POTD info.
+                      # Not used anywhere else.
 
 # Photo sizes
 $PCOM_DEFAULT = "default";

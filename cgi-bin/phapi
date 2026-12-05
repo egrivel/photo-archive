@@ -92,6 +92,17 @@ if ($action eq "all") {
 } elsif ($action eq "photos") {
   # get the list of photos in a folder
   $data = get_folder_photos_list(parg_get("folderId"));
+} elsif ($action eq "potd") {
+  # get the list of Photos of the Day
+  $data = get_potd_list();
+} elsif ($action eq "set-potd") {
+  if (pusr_allowed($PUSR_EDIT . $PCOM_POTD)) {
+    $data = set_potd_info();
+  } else {
+    $data = "{\"error\":\"Not authorized\"}";
+  }
+} elsif ($action eq "info") {
+  $data = get_info();
 }
 
 
@@ -111,6 +122,112 @@ if ($data eq "") {
 
 exit(0);
 
+# ==========================================================
+# Only functions below
+# ==========================================================
+
+sub json_out {
+  my $name = $_[0];
+  my $value = $_[1];
+
+  if (!defined($value)) {
+    $value = "";
+  }
+
+  my $out = "";
+  $out .= "\"$name\":\"";
+
+  if ($value ne "") {
+    # The following entity names seem to occur in the database
+    $value =~ s/&apos;/’/g;
+    $value =~ s/&auml;/ä/g;
+    $value =~ s/&eacute;/é/g;
+    $value =~ s/&egrave;/è/g;
+    $value =~ s/&euml;/ë/g;
+    $value =~ s/&iuml;/ï/g;
+    $value =~ s/&ntilde;/ñ/g;
+    $value =~ s/&oactue;/ó/g;
+    $value =~ s/&ocirc;/ô/g;
+    $value =~ s/&ouml;/ö/g;
+    $value =~ s/&rsquo;/’/g;
+    $value =~ s/&szlig;/ß/g;
+    $value =~ s/&uuml;/ü/g;
+    $value =~ s/&amp;/&/g;
+
+    # Escape the double quote because that would terminate the string in JSON
+    $value =~ s/"/&quot;/g;
+  }
+  $out .= "$value\"";
+
+  return $out;
+}
+
+# Return a string with JSON-encoded image data, suitable to place
+# in a JSON response with "{$data}" (that is, the result of this
+# function does not include the curly braces).
+sub image_info_to_json {
+  my $imageId = $_[0];
+
+  my $sortId = pdb_get_sortid($imageId);
+  my $setId = pdb_get_setid($imageId);
+  my $title = pdb_get_title($imageId);
+  my $description = pdb_get_description($imageId);
+  my $orientation = pdb_get_orientation($imageId);
+  my $dateTime = pdb_get_datetime($imageId);
+  my $persons = pdb_get_persons($imageId);
+  my $personIdList = ppers_get_persons_in_image($imageId);
+  my $location = pdb_get_location($imageId);
+  my $copyright = pdb_get_copyright($imageId);
+  my $category = pdb_get_category($imageId);
+  my $type = pdb_get_type($imageId);
+  my $latlong = pdb_get_latlong($imageId);
+  my $year = pdb_get_year($imageId);
+  my $quality = pdb_get_quality($imageId);
+  my $rotation = pdb_get_rotation($imageId);
+  my $editedWidth = pdb_get_edited_width($imageId);
+  my $editedHeight = pdb_get_edited_height($imageId);
+  my $addedDateTime = pdb_get_added_date_time($imageId);
+  my $status = pdb_get_status($imageId);
+  my $potdNr = pdb_get_potdNr($imageId);
+  my $potdDate = pdb_get_potDate($imageId);
+  my $potdDescription = pdb_get_potdDescription($imageId);
+
+  my $result = "";
+
+  $result .= json_out("imageid", $imageId) . ",\n";
+  $result .= json_out("imageId", $imageId) . ",\n";
+  $result .= json_out("sortid", $sortId) . ",\n";
+  $result .= json_out("sortId", $sortId) . ",\n";
+  $result .= json_out("setid", $setId) . ",\n";
+  $result .= json_out("setId", $setId) . ",\n";
+  $result .= json_out("title", $title) . ",\n";
+  $result .= json_out("description", $description) . ",\n";
+  $result .= json_out("datetime", $dateTime) . ",\n";
+  $result .= json_out("dateTime", $dateTime) . ",\n";
+  $result .= json_out("persons", $persons) . ",\n";
+  $result .= json_out("personIdList", $personIdList) . ",\n";
+  $result .= json_out("orientation", $orientation) . ",\n";
+  $result .= json_out("location", $location) . ",\n";
+  $result .= json_out("rotation", $rotation) . ",\n";
+  $result .= json_out("copyright", $copyright) . ",\n";
+  $result .= json_out("category", $category) . ",\n";
+  $result .= json_out("type", $type) . ",\n";
+  $result .= json_out("status", $type) . ",\n";
+  $result .= json_out("latlong", $latlong) . ",\n";
+  $result .= json_out("year", $year) . ",\n";
+  $result .= json_out("quality", $quality) . ",\n";
+  $result .= json_out("editedWidth", $editedWidth) . ",\n";
+  $result .= json_out("editedHeight", $editedHeight) . ",\n";
+  $result .= json_out("addedDateTime", $addedDateTime) . ",\n";
+  $result .= json_out("height", $editedHeight) . ",\n";
+  $result .= json_out("width", $editedWidth) . ",\n";
+  $result .= json_out("potdNr", $potdNr) . ",\n";
+  $result .= json_out("potDate", $potdDate) . ",\n";
+  $result .= json_out("potdDescription", $potdDescription) . ",\n";
+
+  return $result;
+}
+
 sub randomImage {
   my $types = put_types();
   pdb_filter_category($types);
@@ -128,36 +245,6 @@ sub randomImage {
   }
 
   return $imageId;
-}
-
-sub json_out {
-  my $name = $_[0];
-  my $value = $_[1];
-
-  my $out = "";
-  $out .= "\"$name\":\"";
-
-  # The following entity names seem to occur in the database
-  $value =~ s/&apos;/’/g;
-  $value =~ s/&auml;/ä/g;
-  $value =~ s/&eacute;/é/g;
-  $value =~ s/&egrave;/è/g;
-  $value =~ s/&euml;/ë/g;
-  $value =~ s/&iuml;/ï/g;
-  $value =~ s/&ntilde;/ñ/g;
-  $value =~ s/&oactue;/ó/g;
-  $value =~ s/&ocirc;/ô/g;
-  $value =~ s/&ouml;/ö/g;
-  $value =~ s/&rsquo;/’/g;
-  $value =~ s/&szlig;/ß/g;
-  $value =~ s/&uuml;/ü/g;
-  $value =~ s/&amp;/&/g;
-
-  # Escape the double quote because that would terminate the string in JSON
-  $value =~ s/"/&quot;/g;
-  $out .= "$value\"";
-
-  return $out;
 }
 
 sub get_latest_info {
@@ -425,26 +512,6 @@ sub get_image_info {
     return "{\"error\":\"Not found\"}\n";
   }
 
-  my $sortId = pdb_get_sortid($imageId);
-  my $setId = pdb_get_setid($imageId);
-  my $title = pdb_get_title($imageId);
-  my $datetime = pdb_get_datetime($imageId);
-  my $year = pdb_get_year($imageId);
-  my $description = pdb_get_description($imageId);
-  my $orientation = pdb_get_orientation($imageId);
-  my $location = pdb_get_location($imageId);
-  my $editedWidth = pdb_get_edited_width($imageId);
-  my $editedHeight = pdb_get_edited_height($imageId);
-  my $addedDateTime = pdb_get_added_date_time($imageId);
-  my $quality = pdb_get_quality($imageId);
-  my $rotation = pdb_get_rotation($imageId);
-  my $copyright = pdb_get_copyright($imageId);
-  my $latlong = pdb_get_latlong($imageId);
-  my $personIdList = ppers_get_persons_in_image($imageId);
-  my $persons = pdb_get_persons($imageId);
-  my $type = pdb_get_type($imageId);
-  my $status = pdb_get_status($imageId);
-
   my $next = put_get_next($imageId);
   my $prev = put_get_prev($imageId);
 
@@ -469,29 +536,9 @@ sub get_image_info {
   my ($width, $height) = pfs_get_file_dimensions($fname);
 
   $out .= "{\n";
-  $out .= json_out("imageId", $imageId) . ",\n";
-  $out .= json_out("sortId", $sortId) . ",\n";
-  $out .= json_out("setId", $setId) . ",\n";
-  $out .= json_out("title", $title) . ",\n";
-  $out .= json_out("datetime", $datetime) . ",\n";
-  $out .= json_out("year", $year) . ",\n";
-  $out .= json_out("description", $description) . ",\n";
-  $out .= json_out("orientation", $orientation) . ",\n";
-  $out .= json_out("location", $location) . ",\n";
-  $out .= json_out("category", $category) . ",\n";
-  $out .= json_out("editedWidth", $editedWidth) . ",\n";
-  $out .= json_out("editedHeight", $editedHeight) . ",\n";
-  $out .= json_out("addedDateTime", $addedDateTime) . ",\n";
-  $out .= json_out("quality", $quality) . ",\n";
-  $out .= json_out("rotation", $rotation) . ",\n";
-  $out .= json_out("copyright", $copyright) . ",\n";
-  $out .= json_out("latlong", $latlong) . ",\n";
-  $out .= json_out("personIdList", $personIdList) . ",\n";
-  $out .= json_out("persons", $persons) . ",\n";
-  $out .= json_out("type", $status) . ",\n";
-  $out .= json_out("status", $type) . ",\n";
-  $out .= json_out("height", $height) . ",\n";
-  $out .= json_out("width", $width) . ",\n";
+
+  $out .= image_info_to_json($imageId);
+
   $out .= json_out("next", $next) . ",\n";
   $out .= json_out("prev", $prev) . "\n";
 
@@ -770,43 +817,13 @@ sub parseSearchExpression {
 
 sub photo_get_info {
   my $imageId = $_[0];
-  my $useAddedDateTime = $_[1];
-  my $result = "";
 
   my $sortId = pdb_get_sortid($imageId);
-  my $title = pdb_get_title($imageId);
-  my $description = pdb_get_description($imageId);
-  my $orientation = pdb_get_orientation($imageId);
-  my $dateTime = pdb_get_datetime($imageId);
-  my $persons = pdb_get_persons($imageId);
-  my $location = pdb_get_location($imageId);
-  my $copyright = pdb_get_copyright($imageId);
-  my $category = pdb_get_category($imageId);
-  my $type = pdb_get_type($imageId);
-  my $latlong = pdb_get_latlong($imageId);
-  my $year = pdb_get_year($imageId);
-  my $quality = pdb_get_quality($imageId);
-  my $editedWidth = pdb_get_edited_width($imageId);
-  my $editedHeight = pdb_get_edited_height($imageId);
-  my $addedDateTime = pdb_get_added_date_time($imageId);
+
+  my $result = "";
 
   $result .= "{";
-  $result .= json_out("imageid", $imageId) . ",\n";
-  $result .= json_out("sortid", $sortId) . ",\n";
-  $result .= json_out("title", $title) . ",\n";
-  $result .= json_out("description", $description) . ",\n";
-  $result .= json_out("dateTime", $dateTime) . ",\n";
-  $result .= json_out("persons", $persons) . ",\n";
-  $result .= json_out("location", $location) . ",\n";
-  $result .= json_out("copyright", $copyright) . ",\n";
-  $result .= json_out("category", $category) . ",\n";
-  $result .= json_out("type", $type) . ",\n";
-  $result .= json_out("latlong", $latlong) . ",\n";
-  $result .= json_out("year", $year) . ",\n";
-  $result .= json_out("quality", $quality) . ",\n";
-  $result .= json_out("editedWidth", $editedWidth) . ",\n";
-  $result .= json_out("editedHeight", $editedHeight) . ",\n";
-  $result .= json_out("addedDateTime", $addedDateTime) . ",\n";
+  $result .= image_info_to_json($imageId);
   $result .= json_out("cursor", "$sortId") . "\n";
   $result .= "}";
 
@@ -858,7 +875,11 @@ sub do_search {
       if (!$isFirst) {
         $out .= ",";
       }
-      $out .= photo_get_info($imageId, 0);
+      # $out .= photo_get_info($imageId, 0);
+      $out .= "{";
+      $out .= pdb_get_image_data_json($imageId);
+      $out .= ",\"cursor\":\"" . pdb_get_sortid($imageId) . "\"";
+      $out .= "}";
     }
     $isFirst = 0;
     $count++;
@@ -1147,4 +1168,57 @@ sub get_folder_photos_list {
   $out .= "\n]\n}\n";
 
   return $out;
+}
+
+sub get_potd_list {
+  my $cursor = parg_get("cursor");
+  my $count = parg_get("count");
+
+  if ($count eq "") {
+    $count = 50;
+  } else {
+    $count = $count + 0;
+  }
+
+  my $data = pdb_get_all_potd($count, $cursor);
+
+  my $out = "";
+  $out .= "{\n";
+  $out .= "\"list\":$data\n";
+  $out .= "}\n";
+
+  return $out;
+};
+
+sub set_potd_info {
+  my $imageId = parg_get("imageId");
+  my $potdNr = parg_get("potdNr");
+  my $potdDate = parg_get("potdDate");
+  my $potdDescription = parg_get("potdDescription");
+  if ($imageId eq "" || $potdNr eq "" || $potdDate eq ""
+    || $potdDescription eq "") {
+    return "{\"error\":\"Insufficient data\"}\n";
+  }
+
+  if (pdb_set_potd_data($imageId, $potdNr, $potdDate, $potdDescription)) {
+    return "{\"result\":\"OK\"}\n";
+  }
+
+  return "{\"error\":\"Failure processing\"}\n";
+}
+
+sub get_info {
+  # Return general info about the archive
+  pdb_filter_category(put_types());
+  my $totalImages = pdb_image_count();
+  my $totalPotd = pdb_potd_count();
+  my $totalPersons = ppers_person_count();
+
+  $result = "{\n"
+    . "\"nrImages\": $totalImages,\n"
+    . "\"nrPersons\": $totalPersons,\n"
+    . "\"nrPotd\": $totalPotd\n"
+    . "}\n";
+
+  return $result;
 }

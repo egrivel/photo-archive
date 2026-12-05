@@ -13,7 +13,6 @@
 #    - favoriteType (allow for different types of favorite)
 #    - category (allow people to use their own categories for labeling)
 #    - notes
-
 use photos_common;
 use photos_sql;
 
@@ -65,33 +64,77 @@ my @image_fields4 = (
 
 # List of image fields starting with database version 1.5
 my @image_fields5 = (
-  "imageid",
-  "sortid",
-  "setid",    # used to get images of a set
-  "title",
-  "datetime",
-  "year",
-  "description",
-  "comment",
-  "orientation",
-  "location",
-  "category",
-  "origWidth",
-  "origHeight",
-  "editedWidth",
-  "editedHeight",
+  "imageid",     # ID for the image
+  "sortid",      # sort ID for the image
+  "setid",       # set to which the image belongs
+  "title",       # image title
+  "datetime",    # timestamp for the image, can be fuzzy
+  "year",        # year for the image
+  "description", # image description
+  "comment",     # comment, not really used
+  "orientation", # orientation (landscape/portrait/etc)
+  "location",    # location (text), not really used
+  "category",    # category, "r" for regular, etc.
+  "origWidth",   # width of the original image
+  "origHeight",  # height of the original image
+  "editedWidth", # width of the edited image
+  "editedHeight", # height of the edited image
   # Note: the addedDateTime field is driven by the status of the photo. The
   # photo is considered "added" to the archive when its status changes
   # from NEW to something else. If a photo's status changes from AVAIL to
   # NEW and then back to AVAIL, the addedDateTime will be updated.
-  "addedDateTime",
-  "quality",
-  "rotation",
-  "copyright",
-  "latlong",
-  "persons",
-  "type",
-  "status",
+  "addedDateTime", # timestamp when the photo was added to the database, in
+                   # YYYY-MM-DD hh:mm:ss format
+  "quality",     # quality, number from 0 to 5
+  "rotation",    # rotation, one of 0, 90, 180, or 270 (string)
+  "copyright",   # copyright if not the default
+  "latlong",     # GPS coordinates in the format degree-minute-second:
+                 # <nr> deg <nr>' <nr>" N, <nr> deg <nr>' <nr>" W
+                 # Minute and second marks are encoded &apos; and &quot;
+  "persons",     # Original text entry for the people in the image
+                 # (semicolon separated), used to generate the persons
+                 # connection table entries.
+  "type",        # "MOV" for movies, otherwise blank
+  "status",      # Status, one of NEW, AVAIL, or RESTR
+);
+
+# List of image fields starting with database version 1.5
+my @image_fields6 = (
+  "imageid",     # ID for the image
+  "sortid",      # sort ID for the image
+  "setid",       # set to which the image belongs
+  "title",       # image title
+  "datetime",    # timestamp for the image, can be fuzzy
+  "year",        # year for the image
+  "description", # image description
+  "comment",     # comment, not really used
+  "orientation", # orientation (landscape/portrait/etc)
+  "location",    # location (text), not really used
+  "category",    # category, "r" for regular, etc.
+  "origWidth",   # width of the original image
+  "origHeight",  # height of the original image
+  "editedWidth", # width of the edited image
+  "editedHeight", # height of the edited image
+  # Note: the addedDateTime field is driven by the status of the photo. The
+  # photo is considered "added" to the archive when its status changes
+  # from NEW to something else. If a photo's status changes from AVAIL to
+  # NEW and then back to AVAIL, the addedDateTime will be updated.
+  "addedDateTime", # timestamp when the photo was added to the database, in
+                   # YYYY-MM-DD hh:mm:ss format
+  "quality",     # quality, number from 0 to 5
+  "rotation",    # rotation, one of 0, 90, 180, or 270 (string)
+  "copyright",   # copyright if not the default
+  "latlong",     # GPS coordinates in the format degree-minute-second:
+                 # <nr> deg <nr>' <nr>" N, <nr> deg <nr>' <nr>" W
+                 # Minute and second marks are encoded &apos; and &quot;
+  "persons",     # Original text entry for the people in the image
+                 # (semicolon separated), used to generate the persons
+                 # connection table entries.
+  "type",        # "MOV" for movies, otherwise blank
+  "status",      # Status, one of NEW, AVAIL, or RESTR
+  "potdNr",      # PotD number
+  "potdDate",    # PotD date
+  "potdDescription", # PotD description
 );
 
 my @set_fields = (
@@ -101,17 +144,47 @@ my @set_fields = (
 );
 
 my @set_fields5 = (
-  "setid", "sortid", "datetime", "title",
-  "description", "comment", "category", "year",
-  "copyright",
-  "status",
-  "groupId",
+  "setid",       # ID for the set
+  "sortid",      # sort ID for the set
+  "datetime",    # timestamp for the set, text, can be fuzzy
+  "title",       # title for the set
+  "description", # description for the set
+  "comment",     # comment, not really used
+  "category",    # category, "r" is regular, etc.
+  "year",        # year for the set
+  "copyright",   # copyright, if different than default
+  "status",      # status, one of NEW, AVAIL, RESTR
+  "groupId",     # group to which the set belongs
 );
 
-my @tag_fields = ("imageid", "source", "tag", "confidence");
+# Tags was used for AI tags, no longer actively updated
+my @tag_fields = (
+  "imageid",
+  "source",
+  "tag",
+  "confidence"
+);
 
 my @group_fields = (
-  "groupId", "type", "description",
+  "groupId",     # ID for the group
+  "type",        # group type, Year or Other
+  "description", # description for the group
+);
+
+my @potd_fields = (
+  "imageId",     # image used in photo of the day
+  "potdNr",      # photo of the day number
+  "date",        # day on which this was photo of the day
+  "description", # description used for photo of the day
+);
+
+my @favorites_fields = (
+  "userId",      # user who marked this as favorite
+  "imageId",     # image marked as favorite
+  "type",        # favorite type, default = "heart", no other values yet
+  "category",    # user-specified category, default null
+  "dateTime",    # timestamp when favorite was added
+  "notes",       # user's notes / comments, default null
 );
 
 my $cur_image = "";
@@ -176,8 +249,42 @@ sub pdb_add_group_table {
     . "updated TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP, "
     . "PRIMARY KEY(groupId) "
     . ")";
-  print "$query\n\n";
   psql_command($query);
+
+  return "OK";
+}
+
+sub pdb_add_potd_table {
+  my $query =
+      "CREATE TABLE IF NOT EXISTS potd ("
+    . "imageId     CHAR(16), "
+    . "potdNr      INT, "
+    . "date        CHAR(10), " #
+    . "description TEXT, "
+    . "PRIMARY KEY(imageId), "
+    . "KEY(date) "
+    . ")";
+  psql_command($query);
+
+  return "OK";
+}
+
+sub pdb_add_favorites_table {
+  my $query =
+      "CREATE TABLE IF NOT EXISTS favorites ("
+    . "userId      CHAR(16), "
+    . "imageId     CHAR(16), "
+    . "type        CHAR(16), "
+    . "category    CHAR(31), "
+    . "dateTime    CHAR(20), " # YYYY-MM-DD hh:mm:ss
+    . "notes       TEXT, "
+    . "PRIMARY KEY(imageId, userId), "
+    . "KEY(userId, imageId)"
+    . ")";
+
+  print "$query\n";
+  psql_command($query);
+  print "done\n";
 
   return "OK";
 }
@@ -196,6 +303,7 @@ sub pdb_create_tables {
 
   pdb_add_tag_table();
   pdb_add_group_table();
+  pdb_add_potd_table();
 
   # The create table command basically only handles text fields. Starting with
   # version 1.3, we are adding number and date-time fields which are not
@@ -204,6 +312,7 @@ sub pdb_create_tables {
   # just call the migration function.
   pdb_image_table_to_1_4();
   pdb_image_table_to_1_5();
+  pdb_image_table_to_1_6();
   pdb_set_table_to_1_5();
 
   return "OK";
@@ -244,8 +353,23 @@ sub pdb_image_table_to_1_5 {
   my $query = "ALTER TABLE images "
     . "ADD COLUMN status CHAR(6) AFTER type ";
 
-  print "$query\n\n";
   psql_command($query);
+}
+
+sub pdb_image_table_to_1_6 {
+  my $query = "ALTER TABLE images "
+    . "ADD COLUMN potdNr INT(1) after status, "
+    . "ADD COLUMN potdDate CHAR(10) after potdNr, "
+    . "ADD COLUMN potdDescription TEXT after potdDate";
+
+  print "$query\n";
+  psql_command($query);
+
+  $query = "CREATE INDEX potdDate ON images(potdDate, imageId)";
+
+  print "$query\n";
+  psql_command($query);
+  print "done\n";
 }
 
 sub pdb_set_table_to_1_5 {
@@ -253,7 +377,6 @@ sub pdb_set_table_to_1_5 {
     . "ADD COLUMN status CHAR(6) AFTER copyright, "
     . "ADD COLUMN groupId CHAR(16) AFTER status ";
 
-  print "$query\n\n";
   psql_command($query);
 }
 
@@ -342,8 +465,8 @@ sub pdb_image_info {
   }
 
 
-  for ($i = 0; defined($image_fields5[$i]); $i++) {
-    my $field = $image_fields5[$i];
+  for ($i = 0; defined($image_fields6[$i]); $i++) {
+    my $field = $image_fields6[$i];
     my $value = psql_get_field($i, $field, $record);
     $image_data{$field} = $value;
   }
@@ -492,6 +615,21 @@ sub pdb_get_type {
 sub pdb_get_status {
   return "" if (!pdb_image_info($_[0]));
   return $image_data{"status"};
+}
+
+sub pdb_get_potdNr {
+  return "" if (!pdb_image_info($_[0]));
+  return $image_data{"potdNr"};
+}
+
+sub pdb_get_potDate {
+  return "" if (!pdb_image_info($_[0]));
+  return $image_data{"potdDate"};
+}
+
+sub pdb_get_potdDescription {
+  return "" if (!pdb_image_info($_[0]));
+  return $image_data{"potdDescription"};
 }
 
 sub pdb_get_setsortid {
@@ -653,8 +791,8 @@ sub pdb_open_image {
 
   pdb_image_info($imageID);
   my $i;
-  for ($i = 0; defined($image_fields5[$i]); $i++) {
-    my $field_name = $image_fields5[$i];
+  for ($i = 0; defined($image_fields6[$i]); $i++) {
+    my $field_name = $image_fields6[$i];
     if (defined($image_data{$field_name})) {
       $save_image_data{$field_name} = $image_data{$field_name};
     } else {
@@ -667,7 +805,7 @@ sub pdb_open_image {
     }
   }
   $cur_save_image = $imageID;
-  $save_image_data{$image_fields5[0]} = $imageID;
+  $save_image_data{$image_fields6[0]} = $imageID;
   $cur_image_changed = 0;
 }
 
@@ -848,6 +986,31 @@ sub pdb_set_status {
   }
 }
 
+sub pdb_set_potdNr {
+  my $nr = $_[0];
+  return if ($nr =~ /[^\d]/);
+  $nr = int($nr);
+  my $oldData = $save_image_data{"potdNr"};
+  if (!$oldData || ($oldData != $nr)) {
+    $save_image_data{"potdNr"} = $nr;
+    $cur_image_changed = 1;
+  }
+}
+
+sub pdb_set_potdDate {
+  if ($save_image_data{"potdDate"} ne $_[0]) {
+    $save_image_data{"potdDate"} = $_[0];
+    $cur_image_changed = 1;
+  }
+}
+
+sub pdb_set_potdDescription {
+  if ($save_image_data{"potdDescription"} ne $_[0]) {
+    $save_image_data{"potdDescription"} = $_[0];
+    $cur_image_changed = 1;
+  }
+}
+
 sub pdb_close_image {
   if (($cur_save_image ne "") && $cur_image_changed) {
     # Check if the image exists
@@ -864,8 +1027,8 @@ sub pdb_close_image {
     }
     # Loop through the fields setting the values
     my $was_data = 0;
-    for ($i = 0; defined($image_fields5[$i]); $i++) {
-      my $field_name = $image_fields5[$i];
+    for ($i = 0; defined($image_fields6[$i]); $i++) {
+      my $field_name = $image_fields6[$i];
       if (defined($save_image_data{$field_name})) {
         $query .= ", " if ($was_data);
         $was_data = 1;
@@ -1180,11 +1343,7 @@ sub pdb_get_latest {
       $categoryFilter .= "category='$1'";
     }
   }
-  $query .= "SELECT imageid, sortid, title, description, "
-    . "datetime, persons, location, copyright, category, type, "
-    . "latlong, year, quality, "
-    . "editedWidth, editedHeight, addedDateTime "
-    . "FROM images WHERE ";
+  $query .= "SELECT * FROM images WHERE ";
   if ($categoryFilter ne "") {
     $query .= "($categoryFilter) ";
   }
@@ -1203,6 +1362,7 @@ sub pdb_get_latest {
   my $isFirst = 1;
   $result .= "[";
   while (defined($record = psql_next_record($iterator))) {
+
     my $imageId = psql_get_field(0, "imageid", $record);
     my $sortId = psql_get_field(0, "sortid", $record);
     my $title = psql_get_field(0, "title", $record);
@@ -1222,24 +1382,13 @@ sub pdb_get_latest {
 
     $result .= ", " if (!$isFirst);
     $result .= "{";
-    $result .= json_out("imageid", $imageId) . ",\n";
-    $result .= json_out("sortid", $sortId) . ",\n";
-    $result .= json_out("title", $title) . ",\n";
-    $result .= json_out("description", $description) . ",\n";
-    $result .= json_out("dateTime", $dateTime) . ",\n";
-    $result .= json_out("persons", $persons) . ",\n";
-    $result .= json_out("location", $location) . ",\n";
-    $result .= json_out("copyright", $copyright) . ",\n";
-    $result .= json_out("category", $category) . ",\n";
-    $result .= json_out("type", $type) . ",\n";
-    $result .= json_out("latlong", $latlong) . ",\n";
-    $result .= json_out("year", $year) . ",\n";
-    $result .= json_out("quality", $quality) . ",\n";
-    $result .= json_out("editedWidth", $editedWidth) . ",\n";
-    $result .= json_out("editedHeight", $editedHeight) . ",\n";
-    $result .= json_out("addedDateTime", $addedDateTime) . ",\n";
-    $result .= json_out("cursor", "('$addedDateTime', '$sortId')") . "\n";
-    $result .= "}";
+    for (my $i = 0; defined($image_fields6[$i]); $i++) {
+      my $field = $image_fields6[$i];
+      my $value = psql_get_field(0, $field, $record);
+      $result .= ",\n" if ($i);
+      $result .= json_out($field, $value);
+    }
+    $result .= "}\n";
     $isFirst = 0;
   }
   $result .= "]";
@@ -1999,9 +2148,9 @@ sub pdb_dump_tables {
   my $setid = $_[0];
   if (defined($setid)) {
     psql_dump_table("sets", -1, \@set_fields5, $setid);
-    psql_dump_table("images", -1, \@image_fields5, $setid);
+    psql_dump_table("images", -1, \@image_fields6, $setid);
   } else {
-    psql_dump_table("images", 1, \@image_fields5);
+    psql_dump_table("images", 1, \@image_fields6);
     print
       "CREATE INDEX setcat ON images (setid(8), category(3), imageid(16));\n";
     psql_dump_table("sets", 1, \@set_fields5);
@@ -2012,7 +2161,7 @@ sub pdb_dump_tables {
 sub pdb_dump_set {
   my $setid = $_[0];
 
-  psql_dump_records("images", "setid='$setid'", \@image_fields5);
+  psql_dump_records("images", "setid='$setid'", \@image_fields6);
   psql_dump_records("sets", "setid='$setid'", \@set_fields5);
 
   return "OK";
@@ -2024,9 +2173,9 @@ sub pdb_get_image_data {
 
   if (pdb_image_info($imageid)) {
     my $i;
-    for ($i = 0; defined($image_fields5[$i]); $i++) {
+    for ($i = 0; defined($image_fields6[$i]); $i++) {
       $result .= ", " if ($i);
-      my $field_name = $image_fields5[$i];
+      my $field_name = $image_fields6[$i];
       my $value = $image_data{$field};
       if (pdb_is_numeric_field($field_name)) {
         # Strip all non-number characters.
@@ -2047,9 +2196,9 @@ sub pdb_get_image_data_json {
 
   if (pdb_image_info($imageid)) {
     my $i;
-    for ($i = 0; defined($image_fields5[$i]); $i++) {
+    for ($i = 0; defined($image_fields6[$i]); $i++) {
       $result .= ",\n" if ($i);
-      my $field = $image_fields5[$i];
+      my $field = $image_fields6[$i];
       my $value = $image_data{$field};
       # For JSON data, need to escape any double quote in the data by preceding
       # it with a backslash. Also handle the &quot; values that may be in the
@@ -2061,6 +2210,14 @@ sub pdb_get_image_data_json {
         # Also provide the image ID with capitalization
         $result .= ",\n";
         $result .= "\"imageId\": \"$value\"";
+      } elsif ($field eq "sortid") {
+        # Also provide the sort ID with capitalization
+        $result .= ",\n";
+        $result .= "\"sortId\": \"$value\"";
+      } elsif ($field eq "setid") {
+        # Also provide the image ID with capitalization
+        $result .= ",\n";
+        $result .= "\"setId\": \"$value\"";
       }
     }
   }
@@ -2567,6 +2724,160 @@ sub pdb_get_group_info {
   my @result = ($type, $description);
 
   return \@result;
-};
+}
+
+sub pdb_get_all_potd {
+  my $limit = $_[0];
+  my $cursor = $_[1];
+
+  if (!defined($limit)) {
+    $limit = 50;
+  }
+
+  if (!defined($cursor)) {
+    $cursor = "";
+  } elsif (! ($cursor =~ /^\d\d\d\d-\d\d-\d\d$/)) {
+    # Invalid cursor, wipe it out
+    $cursor = "";
+  }
+
+  my $query =
+    " SELECT imageId, potdNr, potdDate, potdDescription FROM images "
+    . "WHERE NOT potdDate = '' ";
+
+  if ($cursor ne "") {
+    $query .= "AND potdDate > '$cursor' "
+  }
+
+  $query .= "ORDER BY potdDate "
+    . "LIMIT " . ($limit + 1);
+
+  print "Query: $query\n";
+  psql_command($query) || return 0;
+  my $iterator = psql_iterator();
+  my $record;
+  my $result = "[";
+  my $count = 0;
+
+  while (($count < $limit) && defined($record = psql_next_record($iterator))) {
+    my $imageId = psql_get_field(0, "imageId", $record);
+    my $potdNr = psql_get_field(0, "potdNr", $record);
+    my $potdDate = psql_get_field(0, "potdDate", $record);
+    my $potdDescription = psql_get_field(0, "potdDescription", $record);
+
+    $result .= ", " if ($count);
+    $result .= "{\n";
+    $result .= pdb_get_image_data_json($imageId) . ",\n";
+    $result .= json_out("cursor", "('$potdDate')") . "\n";
+    $result .= "}";
+    $count++;
+  }
+  $result .= "],\n";
+
+  if (($count >= $limit) && defined(psql_next_record($iterator))) {
+    $result .= "\"hasMore\": true\n";
+  } else {
+    $result .= "\"hasMore\": false\n";
+  }
+
+  return $result;
+}
+
+sub pdb_set_potd_data {
+  my $imageId = $_[0];
+  my $potdNr = $_[1];
+  my $potdDate = $_[2];
+  my $potdDescription = $_[3];
+
+  # validation of input; prevents the need to encode anything but description.
+  # All input is required
+  return 0 if (!defined($imageId) || $imageId eq "" || $imageId =~ /[^\w\-]/);
+  return 0 if (!defined($potdNr) || $potdNr eq "" || $potdNr =~ /[^\d]/);
+  return 0 if (!defined($potdDate) || $potdDate eq "" || $potdDate =~ /[^\d-]/);
+  return 0 if (!defined($potdDescription) || $potdDescription eq "");
+
+  # Can't add PotD info to non-existent image
+  return 0 if (!pdb_image_exists($imageId));
+
+  pdb_open_image($imageId);
+  # set values
+  pdb_set_potdNr($potdNr);
+  pdb_set_potdDate($potdDate);
+  pdb_set_potdDescription($potdDescription);
+  pdb_close_image();
+
+  return 1;
+}
+
+sub pdb_potd_count {
+  my $query = "SELECT COUNT(imageid) FROM images ";
+  $query .= "WHERE NOT potdDate = ''";
+  psql_command($query) || return 0;
+  my $record = psql_next_record(psql_iterator());
+  return psql_get_field(0, "COUNT(imageid)", $record);
+}
+
+sub pdb_is_favorite {
+  my $imageId = $_[0];
+  my $userId = $_[1];
+
+  # validation of input
+  return 0 if ($imageId =~ /[^\w-]/);
+  return 0 if ($userId =~ /[^\w]/);
+
+  my $query = "SELECT userId, imageId, type "
+    . "FROM favorites "
+    . "WHERE userId='$userId' AND imageId='$imageId'";
+  psql_command($query) || return 0;
+  my $record = psql_next_record(psql_iterator());
+  if (defined($record)) {
+    return psql_get_field(0, "type", $record);
+  }
+
+  return 0;
+}
+
+sub pdb_set_favorite {
+  my $imageId = $_[0];
+  my $userId = $_[1];
+
+  # validation of input
+  return if ($imageId =~ /[^\w-]/);
+  return if ($userId =~ /[^\w]/);
+
+  if (pdb_is_favorite($imageId, $userId)) {
+    return;
+  }
+
+  my $now = put_format_timestamp(time());
+
+  my $query = "INSERT INTO favorites SET "
+    . "imageId='$imageId', "
+    . "userId='$userId', "
+    . "type='heart', "
+    . "dateTime='$now'";
+
+  psql_command($query);
+}
+
+sub pdb_clear_favorite {
+  my $imageId = $_[0];
+  my $userId = $_[1];
+
+  # validation of input
+  return if ($imageId =~ /[^\w-]/);
+  return if ($userId =~ /[^\w]/);
+
+  if (!pdb_is_favorite($imageId, $userId)) {
+    # nothing to delete
+    return;
+  }
+
+  my $query = "DELETE FROM favorites "
+    . "WHERE userId='$userId' AND imageId='$imageId'";
+
+  psql_command($query);
+}
+
 
 return 1;

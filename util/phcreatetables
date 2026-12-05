@@ -11,7 +11,7 @@ require "inc_all.pm";
 
 pdb_init();
 
-my $version = "1.5";
+my $version = "1.6";
 
 $current_version = psys_db_version();
 if ($current_version eq $version) {
@@ -20,11 +20,13 @@ if ($current_version eq $version) {
 }
 
 if ($current_version eq "1.5") {
-  # Planning out the upgrade from 1.5 to 1.6
-  # pdb_add_potd_table();
-  # pdb_add_favorites_table();
-  # pses_table_to_1_6(); # (increase session ID size)
-  # pnot_add_table()
+  print "Upgrading database from $current_version to $version.\n";
+  pdb_image_table_to_1_6();
+  pdb_add_favorites_table();
+  pses_table_to_1_6(); # (increase session ID size)
+  pnot_add_table();
+  psys_set_value("version", $version);
+  exit(0);
 }
 
 if ($current_version eq "1.4") {
