@@ -991,7 +991,7 @@ sub pdb_set_potdNr {
   my $nr = $_[0];
   return if ($nr =~ /[^\d]/);
   $nr = int($nr);
-  my $oldData = $save_image_data{"potdNr"};
+  my $oldData = int($save_image_data{"potdNr"});
   if (!$oldData || ($oldData != $nr)) {
     $save_image_data{"potdNr"} = $nr;
     $cur_image_changed = 1;
@@ -1024,7 +1024,10 @@ sub pdb_close_image {
       $query = "UPDATE images SET ";
       $end = " WHERE imageid = '$cur_save_image'";
       # must be a numeric value
-      $save_image_data{"potdNr"} = 0;
+      if (!defined($save_image_data{"potdNr"})
+         || $save_image_data{"potdNr"} eq "") {
+       $save_image_data{"potdNr"} = 0;
+      }
     } else {
       $query = "INSERT INTO images SET ";
     }
@@ -2086,6 +2089,10 @@ sub pdb_trash_image {
 
   my $query = "DELETE FROM images WHERE imageid = '$imageid'";
   psql_command($query);
+
+  # Also delete any favorites associated with this photo
+  $query = "DELETE FROM favorites WHERE imageId = '$imageid'";
+  psql_command($query);
 }
 
 #
@@ -2194,7 +2201,7 @@ sub pdb_get_image_data {
 }
 
 sub pdb_get_image_data_json {
-  my $imageid = $_[0];
+  my $imageId = $_[0];
   my $result = "";
 
   if (pdb_image_info($imageid)) {
@@ -2224,6 +2231,15 @@ sub pdb_get_image_data_json {
       }
     }
   }
+
+  my $userId = pusr_get_userid();
+  if (defined($userId) && ($userId ne "")) {
+    my $favorite = pdb_is_favorite($imageId, $userId);
+    if ($favorite) {
+      $result .= ",\n\"favorite\":\"$favorite\"";
+    }
+  }
+
   return $result;
 }
 
@@ -2771,7 +2787,7 @@ sub pdb_get_all_potd {
     $result .= ", " if ($count);
     $result .= "{\n";
     $result .= pdb_get_image_data_json($imageId) . ",\n";
-    $result .= json_out("cursor", "('$potdDate')") . "\n";
+    $result .= json_out("cursor", "'$potdDate'") . "\n";
     $result .= "}";
     $count++;
   }
@@ -2882,5 +2898,8 @@ sub pdb_clear_favorite {
   psql_command($query);
 }
 
+sub pdb_list_favorites {
+  my $userId = $_[0];
+}
 
 return 1;

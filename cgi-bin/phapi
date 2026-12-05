@@ -103,6 +103,32 @@ if ($action eq "all") {
   }
 } elsif ($action eq "info") {
   $data = get_info();
+} elsif ($action eq "favorite-set") {
+  my $imageId = parg_get("imageId");
+  my $userId = pusr_get_userid();
+  if (($imageId ne "") && defined($userId) && ($userId ne "")) {
+    pdb_set_favorite($imageId, $userId);
+  }
+  $data = "OK";
+} elsif ($action eq "favorite-clear") {
+  my $imageId = parg_get("imageId");
+  my $userId = pusr_get_userid();
+  if (($imageId ne "") && defined($userId) && ($userId ne "")) {
+    pdb_clear_favorite($imageId, $userId);
+  }
+  $data = "OK";
+} elsif ($action eq "favorite-list") {
+  my $userId = pusr_get_userid();
+  my $limit = parg_get("limit");
+  my $cursor = parg_get("cursor");
+  if (
+    defined($userId)
+    && ($userId ne "")
+    && ($limit =~ /^\d+$/)
+    && ($cursor ne "")
+  ) {
+    $data = pdb_list_favorites($userId, $limit, $cursor);
+  }
 }
 
 
