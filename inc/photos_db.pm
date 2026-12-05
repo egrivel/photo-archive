@@ -2204,7 +2204,7 @@ sub pdb_get_image_data_json {
   my $imageId = $_[0];
   my $result = "";
 
-  if (pdb_image_info($imageid)) {
+  if (pdb_image_info($imageId)) {
     my $i;
     for ($i = 0; defined($image_fields6[$i]); $i++) {
       $result .= ",\n" if ($i);
@@ -2771,7 +2771,6 @@ sub pdb_get_all_potd {
   $query .= "ORDER BY potdDate "
     . "LIMIT " . ($limit + 1);
 
-  print "Query: $query\n";
   psql_command($query) || return 0;
   my $iterator = psql_iterator();
   my $record;
@@ -2787,7 +2786,7 @@ sub pdb_get_all_potd {
     $result .= ", " if ($count);
     $result .= "{\n";
     $result .= pdb_get_image_data_json($imageId) . ",\n";
-    $result .= json_out("cursor", "'$potdDate'") . "\n";
+    $result .= json_out("cursor", "$potdDate") . "\n";
     $result .= "}";
     $count++;
   }
