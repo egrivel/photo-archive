@@ -207,7 +207,8 @@ sub pdb_is_numeric_field {
   my $field_name = $_[0];
 
   if (($field_name =~ /Width$/)
-    || ($field_name =~ /Height$/)) {
+      || ($field_name =~ /Height$/)
+      || ($field_name eq "potdNr")) {
     return 1;
   }
 
@@ -1022,6 +1023,8 @@ sub pdb_close_image {
     if (defined($record)) {
       $query = "UPDATE images SET ";
       $end = " WHERE imageid = '$cur_save_image'";
+      # must be a numeric value
+      $save_image_data{"potdNr"} = 0;
     } else {
       $query = "INSERT INTO images SET ";
     }

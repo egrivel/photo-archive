@@ -10,7 +10,7 @@ use Time::Piece;
 
 sub pfs_get_time {
   my $fname = $_[0];
-  my @times = stat($_[0]);
+  my @times = stat($fname);
   return $times[9];
 }
 
@@ -150,7 +150,8 @@ sub pfs_get_edited_location {
 
   if ($setdir ne "") {
     my $ext = ".jpg";
-    if (pdb_get_type($imageID) eq "MOV") {
+    my $type  = pdb_get_type($imageID);
+    if (!defined($type) || ($type eq "MOV")) {
       if (-f "$setdir/edited/$imageID.mov") {
         $ext = ".mov";
       } elsif (-f "$setdir/edited/$imageID.mp4") {

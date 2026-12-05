@@ -252,7 +252,7 @@ sub prefill_image_data {
   parg_set("title",    pdb_get_title($imageid));
   parg_set("datetime", pdb_get_datetime($imageid));
   my $year = pdb_get_year($imageid);
-  if ($year eq "") {
+  if (!defined($year) || ($year eq "")) {
     $year = pcom_get_year($imageid);
   }
   parg_set("year",        $year);
@@ -301,7 +301,7 @@ sub prefill_image_data {
   parg_set("addedDateTime", $addedDateTime);
 
   my $quality = pdb_get_quality($imageid);
-  if ($quality eq "") {
+  if (!defined($quality) || ($quality eq "")) {
     $quality = $PCOM_QUAL_DEFAULT;
   }
   parg_set("quality",   $quality);
@@ -401,6 +401,9 @@ sub save_image_data {
   my $orientation = pdb_get_orientation($imageid);
   my $rotation    = pdb_get_rotation($imageid);
   my $status = pdb_get_status($imageid);
+  if (!defined($status)) {
+    $status = $PCOM_STAT_NEW;
+  }
 
   pdb_open_image($imageid);
   if (parg_get("setid") ne "") {
@@ -599,6 +602,9 @@ sub disp_image {
   }
 
   my $category = pdb_get_category($imageid);
+  if (!defined($category)) {
+    $category = "";
+  }
   my @category = (
     "r:regular", "p:private", "e:special", "n:Nicoline",
     "k:kids",    "t:Theo",    "d:parents"
@@ -618,6 +624,9 @@ sub disp_image {
   set_categories(\@category);
 
   my $setid = pdb_get_setid($imageid);
+  if (!defined($setid)) {
+    $setid = "";
+  }
 
   pht_set_pagetype("form editpage");
   put_page_start("Image $imageid");
