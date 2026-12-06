@@ -336,7 +336,7 @@ sub add_image {
   close FILE;
 
   my ($origWidth, $origHeight, $editedWidth, $editedHeight, $addedDateTime)
-    = compute_values($imageid);
+    = compute_values($imageId);
 
   set_database_info(
     $imageId, $do_portrait, $newer_rotate, $latlong, $timezone,
