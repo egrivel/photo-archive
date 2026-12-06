@@ -1368,32 +1368,10 @@ sub pdb_get_latest {
   my $isFirst = 1;
   $result .= "[";
   while (defined($record = psql_next_record($iterator))) {
-
     my $imageId = psql_get_field(0, "imageid", $record);
-    my $sortId = psql_get_field(0, "sortid", $record);
-    my $title = psql_get_field(0, "title", $record);
-    my $description = psql_get_field(0, "description", $record);
-    my $dateTime = psql_get_field(0, "datetime", $record);
-    my $persons = psql_get_field(0, "persons", $record);
-    my $location = psql_get_field(0, "location", $record);
-    my $copyright = psql_get_field(0, "copyright", $record);
-    my $category = psql_get_field(0, "category", $record);
-    my $type = psql_get_field(0, "type", $record);
-    my $latlong = psql_get_field(0, "latlong", $record);
-    my $year = psql_get_field(0, "year", $record);
-    my $quality = psql_get_field(0, "quality", $record);
-    my $editedWidth = psql_get_field(0, "editedWidth", $record);
-    my $editedHeight = psql_get_field(0, "editedHeight", $record);
-    my $addedDateTime = psql_get_field(0, "addedDateTime", $record);
-
     $result .= ", " if (!$isFirst);
     $result .= "{";
-    for (my $i = 0; defined($image_fields6[$i]); $i++) {
-      my $field = $image_fields6[$i];
-      my $value = psql_get_field(0, $field, $record);
-      $result .= ",\n" if ($i);
-      $result .= json_out($field, $value);
-    }
+    $result .= pdb_get_image_data_json($imageId);
     $result .= "}\n";
     $isFirst = 0;
   }
