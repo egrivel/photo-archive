@@ -1369,9 +1369,13 @@ sub pdb_get_latest {
   $result .= "[";
   while (defined($record = psql_next_record($iterator))) {
     my $imageId = psql_get_field(0, "imageid", $record);
+    my $sortId = pdb_get_sortid($imageId);
+    my $addedDateTime = pdb_get_added_date_time($imageId);
     $result .= ", " if (!$isFirst);
     $result .= "{";
     $result .= pdb_get_image_data_json($imageId);
+    $result .= ",\n";
+    $result .= "\"cursor\":\"('$addedDateTime', '$sortId')\"\n";
     $result .= "}\n";
     $isFirst = 0;
   }
