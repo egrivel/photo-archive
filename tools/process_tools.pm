@@ -44,6 +44,8 @@ sub set_database_info {
     pdb_set_setcomment("");
     pdb_set_setstatus($PCOM_STAT_NEW);
 
+    my $groupId = put_get_groupid($setid, $year);
+
     pdb_set_setsortid(pdb_create_setsortid($setid));
     my $year = "";
     if ($imageid =~ /^(\d\d\d\d)(\d\d)(\d\d)\-(\d\d)(\d\d)(\d\d)/) {
@@ -62,7 +64,16 @@ sub set_database_info {
       pdb_set_setcategory($PCOM_NEW);
     }
     pdb_set_setyear($year);
-    pdb_set_setgroupid(put_get_groupid($setid, $year));
+    pdb_set_setgroupid($groupId);
+
+    # create the group if needed
+    my $groupInfoRef = pdb_get_group_info($groupId);
+    if (!defined(@$groupInfoRef[0])) {
+      # no group yet
+      $groupType = $PCOM_GRP_YEAR;
+      $groupDescription = $groupId;
+      pdb_write_group($groupType, $groupId, $groupDescription);
+    }
     pdb_close_set();
   }
 
