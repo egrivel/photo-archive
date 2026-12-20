@@ -991,7 +991,10 @@ sub pdb_set_potdNr {
   my $nr = $_[0];
   return if ($nr =~ /[^\d]/);
   $nr = int($nr);
-  my $oldData = int($save_image_data{"potdNr"});
+  my $oldData = "";
+  if (defined($save_image_data{"potdNr"}) && $save_image_data{"potdNr"}) {
+    $oldData = int($save_image_data{"potdNr"});
+  }
   if (!$oldData || ($oldData != $nr)) {
     $save_image_data{"potdNr"} = $nr;
     $cur_image_changed = 1;
@@ -2192,6 +2195,9 @@ sub pdb_get_image_data_json {
       $result .= ",\n" if ($i);
       my $field = $image_fields6[$i];
       my $value = $image_data{$field};
+      if (!defined($value)) {
+        $value = "";
+      }
       # For JSON data, need to escape any double quote in the data by preceding
       # it with a backslash. Also handle the &quot; values that may be in the
       # database to escape double quotes;
