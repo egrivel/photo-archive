@@ -1199,6 +1199,12 @@ sub get_folder_photos_list {
 sub get_potd_list {
   my $cursor = parg_get("cursor");
   my $count = parg_get("count");
+  my $order = parg_get("order");
+  
+  my $isNewestFirst = 0;
+  if ($order eq "newest") {
+    $isNewestFirst = 1;
+  }
 
   if ($count eq "") {
     $count = 50;
@@ -1206,7 +1212,7 @@ sub get_potd_list {
     $count = $count + 0;
   }
 
-  my $data = pdb_get_all_potd($count, $cursor);
+  my $data = pdb_get_all_potd($count, $cursor, $isNewestFirst);
 
   my $out = "";
   $out .= "{\n";

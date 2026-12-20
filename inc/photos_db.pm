@@ -2730,6 +2730,7 @@ sub pdb_get_group_info {
 sub pdb_get_all_potd {
   my $limit = $_[0];
   my $cursor = $_[1];
+  my $isNewestFirst = $_[2];
 
   if (!defined($limit)) {
     $limit = 50;
@@ -2747,11 +2748,18 @@ sub pdb_get_all_potd {
     . "WHERE NOT potdDate = '' ";
 
   if ($cursor ne "") {
-    $query .= "AND potdDate > '$cursor' "
+    if ($isNewestFirst) {
+      $query .= "AND potdDate < '$cursor' "
+    } else {
+      $query .= "AND potdDate > '$cursor' "
+    }
   }
 
-  $query .= "ORDER BY potdDate "
-    . "LIMIT " . ($limit + 1);
+  $query .= "ORDER BY potdDate ";
+  if ($isNewestFirst) {
+    $query .= "DESC ";
+  }
+  $query .= "LIMIT " . ($limit + 1);
 
   psql_command($query) || return 0;
   my $iterator = psql_iterator();
