@@ -836,6 +836,33 @@ sub parseSearchExpression {
       my $filter = ppers_get_filter($id);
       $sql = "(imageid in $filter)";
     }
+  } elsif ($type eq "CATEGORY") {
+    my $value = %$nodeRef{"value"};
+    if (defined($value)) {
+      my $code = "";
+      if ($value eq "parents") {
+        $code = $PCOM_PARENTS;
+      } elsif ($value eq "experimental") {
+        $code = $PCOM_EXPERIMENTAL;
+      } elsif ($value eq "kids") {
+        $code = $PCOM_KIDS;
+      } elsif ($value eq "nicoline") {
+        $code = $PCOM_NICOLINE;
+      } elsif ($value eq "others") {
+        $code = $PCOM_OTHERS;
+      } elsif ($value eq "private") {
+        $code = $PCOM_PRIVATE;
+      } elsif ($value eq "regular") {
+        $code = $PCOM_REGULAR;
+      } elsif ($value eq "theo") {
+        $code = $PCOM_THEO;
+      } elsif ($value eq "new") {
+        $code = $PCOM_NEW;
+      }
+      if ($code ne "") {
+        $sql = "(category = '$code')"
+      }
+    }
   }
 
   return $sql;
