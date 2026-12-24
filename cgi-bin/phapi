@@ -467,12 +467,14 @@ sub get_set_info {
   my $year = pdb_get_setyear($setId);
   my $next = put_get_next_set($setId);
   my $prev = put_get_prev_set($setId);
+  my $groupId = pdb_get_setgroupid($setId);
 
   $out .= json_out("title", $title) . ",\n";
   $out .= json_out("datetime", $datetime) . ",\n";
   $out .= json_out("description", $description) . ",\n";
   $out .= json_out("copyright", $copyright) . ",\n";
   $out .= json_out("year", $year) . ",\n";
+  $out .= json_out("groupId", $groupId) . ",\n";
   $out .= json_out("next", $next) . ",\n";
   $out .= json_out("prev", $prev) . ",\n";
 
